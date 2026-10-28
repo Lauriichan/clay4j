@@ -18,7 +18,7 @@ Get it from my maven repository
     <dependency>
         <groupId>me.lauriichan</groupId>
         <artifactId>clay4j</artifactId>
-        <version>0.1.0</version>
+        <version>0.1.3</version>
     </dependency>
 </dependencies>
 ```
