@@ -85,6 +85,10 @@ public final class Element_ implements AutoCloseable {
         return Optional.empty();
     }
     
+    public BoundingBox boundingBox() {
+        return boundingBox;
+    }
+    
     public LayoutContext context() {
         return context;
     }
