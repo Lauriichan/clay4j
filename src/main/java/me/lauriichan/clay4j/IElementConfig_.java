@@ -3,6 +3,7 @@ package me.lauriichan.clay4j;
 import me.lauriichan.clay4j.Layout.HAlignment;
 import me.lauriichan.clay4j.buildergen.BuilderDefault;
 import me.lauriichan.clay4j.buildergen.BuilderReference;
+import me.lauriichan.clay4j.buildergen.BuilderTransformer;
 import me.lauriichan.clay4j.buildergen.GenerateBuilder;
 import me.lauriichan.clay4j.data.TextElementData;
 
@@ -23,11 +24,13 @@ public interface IElementConfig_ {
     public static record AspectRatio(float aspectRatio) implements IElementConfig_ {}
 
     @GenerateBuilder
-    public static record Text(String text, IFont font, float fontSize, int letterSpacing, int lineHeight, WrapMode wrapMode,
+    public static record Text(String text, IFont font, float fontSize, int letterSpacing, int lineHeight, float lineHeightPercentage, WrapMode wrapMode,
         HAlignment alignment) implements IElementConfig_ {
 
         @BuilderDefault("fontSize")
         public static final float DEFAULT_FONT_SIZE = 16;
+        @BuilderDefault("lineHeightPercentage")
+        public static final float DEFAULT_LINE_HEIGHT_PERCENTAGE = 1f;
         @BuilderDefault("letterSpacing")
         public static final int DEFAULT_LETTER_SPACING = 0;
         @BuilderDefault("wrapMode")
@@ -41,6 +44,11 @@ public interface IElementConfig_ {
             WRAP_NEWLINES,
             WRAP_NONE;
 
+        }
+        
+        @BuilderTransformer("lineHeightPercentage")
+        private static float clampLineHeightPercentage(float percentage) {
+            return Math.clamp(percentage, 0f, 1f);
         }
 
         @Override
@@ -61,7 +69,7 @@ public interface IElementConfig_ {
             Text config = (Text) elementConfig;
             TextElementData data = element.data(TextElementData.class).get();
             float naturalLineHeight = data.preferredHeight;
-            float finalLineHeight = config.lineHeight > 0 ? config.lineHeight : naturalLineHeight;
+            float finalLineHeight = config.lineHeight > 0 ? config.lineHeight : naturalLineHeight * config.lineHeightPercentage();
             float lineHeightOffset = (finalLineHeight - naturalLineHeight) / 2;
             float yPosition = lineHeightOffset;
             BoundingBox box = context.boundingBox;
