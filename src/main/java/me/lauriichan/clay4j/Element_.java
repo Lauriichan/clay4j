@@ -111,7 +111,12 @@ public final class Element_ implements AutoCloseable {
 
         float leftRightPadding = layout.padding().left() + layout.padding().right();
         float topBottomPadding = layout.padding().top() + layout.padding().bottom();
-        if (layout.layoutDirection() == LayoutDirection.LEFT_TO_RIGHT) {
+        if (isText) {
+            width += leftRightPadding;
+            minWidth += leftRightPadding;
+            height += topBottomPadding;
+            minHeight += topBottomPadding;
+        } else if (layout.layoutDirection() == LayoutDirection.LEFT_TO_RIGHT) {
             // Handle left to right layout
             minWidth = leftRightPadding;
             width = leftRightPadding;

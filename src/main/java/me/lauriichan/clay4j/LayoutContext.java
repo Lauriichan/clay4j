@@ -280,7 +280,7 @@ public final class LayoutContext {
                 0);
 
             for (int j = 0; j < hovered.size(); j++) {
-                if (scrollData.element != hovered.get(i)) {
+                if (scrollData.element != hovered.get(j)) {
                     continue;
                 }
                 highestPriority = j;
@@ -405,7 +405,7 @@ public final class LayoutContext {
             root.x = root.y = 0f;
             if (root.isFloating) {
                 IElementConfig.Floating config = root.layout.config(IElementConfig.Floating.class).get();
-                if (config.attachTo() == AttachToElement.ATTACH_TO_PARENT && root.parent != null) {
+                if (config.attachTo() != AttachToElement.ATTACH_TO_NONE) {
                     Element attachElement = targetOfFloating(root, config);
                     if (attachElement != null && attachElement.boundingBox != null) {
                         BoundingBox attachBox = attachElement.boundingBox;
@@ -512,8 +512,8 @@ public final class LayoutContext {
                         IElementConfig.Clip clip = element.layout.config(IElementConfig.Clip.class).orElse(null);
                         scrollData = scrollDataById(element.elementId);
                         scrollData.boundingBox = elementBox;
-                        scrollOffsetX = clip.xChildOffset();
-                        scrollOffsetY = clip.yChildOffset();
+                        scrollOffsetX = scrollData.scrollX + clip.xChildOffset();
+                        scrollOffsetY = scrollData.scrollY + clip.yChildOffset();
                     }
 
                     context.emitRectangle = element.layout.renderBackground();
@@ -679,6 +679,7 @@ public final class LayoutContext {
                 data = new ScrollDataInternal();
                 data.elementId = element.elementId;
                 data.originX = data.originY = -1f;
+                scrollDataList.add(data);
             }
             data.element = element;
             data.openThisFrame = true;
@@ -730,7 +731,7 @@ public final class LayoutContext {
                         new TextElementData.Line(word.width(), lineHeight, text.substring(word.start(), word.start() + word.length())));
                     lineStartOffset = word.start() + word.length();
                 } else if (word.length() == 0 || lineWidth + word.width() > textElement.width) {
-                    boolean finalCharIsSpace = text.charAt(lineStartOffset + lineLength - 1) == ' ';
+                    boolean finalCharIsSpace = text.charAt(Math.max(lineStartOffset + lineLength - 1, 0)) == ' ';
                     textData.add(new TextElementData.Line(lineWidth + (finalCharIsSpace ? -spaceWidth : 0), lineHeight,
                         text.substring(lineStartOffset, lineStartOffset + lineLength + (finalCharIsSpace ? -1 : 0))));
                     if (lineLength != 0 && word.length() != 0) {
@@ -776,14 +777,14 @@ public final class LayoutContext {
                     continue;
                 }
                 float min, max;
+                if (parent.layout.height().type() == ISizing.Type.PERCENTAGE) {
+                    min = 0f;
+                    max = parent.height;
+                } else {
+                    min = parent.layout.height().minMax().min();
+                    max = parent.layout.height().minMax().max();
+                }
                 if (parent.layout.layoutDirection() == LayoutDirection.LEFT_TO_RIGHT) {
-                    if (parent.layout.width().type() == ISizing.Type.PERCENTAGE) {
-                        min = 0f;
-                        max = parent.width;
-                    } else {
-                        min = parent.layout.width().minMax().min();
-                        max = parent.layout.width().minMax().max();
-                    }
                     float childHeightWithPadding;
                     float parentPadding = parent.layout.padding().top() + parent.layout.padding().bottom();
                     for (Element child : parent.children) {
@@ -791,13 +792,6 @@ public final class LayoutContext {
                         parent.height = Math.min(Math.max(childHeightWithPadding, min), max);
                     }
                 } else {
-                    if (parent.layout.height().type() == ISizing.Type.PERCENTAGE) {
-                        min = 0f;
-                        max = parent.height;
-                    } else {
-                        min = parent.layout.height().minMax().min();
-                        max = parent.layout.height().minMax().max();
-                    }
                     float contentHeight = parent.layout.padding().top() + parent.layout.padding().bottom();
                     for (Element child : parent.children) {
                         contentHeight += child.height;
@@ -1052,6 +1046,11 @@ public final class LayoutContext {
                             size = Math.min(maxSize, sizing.minMax().max());
                         }
                         size = Math.max(minSize, Math.min(size, maxSize));
+                        if (xAxis) {
+                            child.width = size;
+                        } else {
+                            child.height = size;
+                        }
                     }
                 }
             }
@@ -1088,6 +1087,8 @@ public final class LayoutContext {
                 length = end - start;
                 if (length > 0) {
                     font.calculateSize(text.substring(start, start + length), fontSize, dimensions);
+                } else {
+                    dimensions[0] = dimensions[1] = 0f;
                 }
                 measured.minWidth = Math.max(dimensions[0], measured.minWidth);
                 measuredHeight = Math.max(measuredHeight, dimensions[1]);
