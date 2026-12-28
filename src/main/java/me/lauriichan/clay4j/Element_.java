@@ -111,50 +111,47 @@ public final class Element_ implements AutoCloseable {
 
         float leftRightPadding = layout.padding().left() + layout.padding().right();
         float topBottomPadding = layout.padding().top() + layout.padding().bottom();
-        if (isText) {
-            width += leftRightPadding;
-            minWidth += leftRightPadding;
-            height += topBottomPadding;
-            minHeight += topBottomPadding;
-        } else if (layout.layoutDirection() == LayoutDirection.LEFT_TO_RIGHT) {
-            // Handle left to right layout
-            minWidth = leftRightPadding;
-            width = leftRightPadding;
-            for (Element_ child : children) {
-                width += child.width;
-                height = Math.max(height, child.height + topBottomPadding);
-
+        if (!isText) {
+            if (layout.layoutDirection() == LayoutDirection.LEFT_TO_RIGHT) {
+                // Handle left to right layout
+                minWidth = leftRightPadding;
+                width = leftRightPadding;
+                for (Element_ child : children) {
+                    width += child.width;
+                    height = Math.max(height, child.height + topBottomPadding);
+    
+                    if (!clipsHorizontal) {
+                        minWidth += child.minWidth;
+                    }
+                    if (!clipsVertical) {
+                        minHeight = Math.max(minHeight, child.minHeight + topBottomPadding);
+                    }
+                }
+                float totalGaps = Math.max(children.size() - 1, 0) * layout.childGap();
+                width += totalGaps;
                 if (!clipsHorizontal) {
-                    minWidth += child.minWidth;
+                    minWidth += totalGaps;
                 }
+            } else {
+                // Handle top to bottom layout
+                minHeight = topBottomPadding;
+                height = topBottomPadding;
+                for (Element_ child : children) {
+                    width = Math.max(width, child.width + leftRightPadding);
+                    height += child.height;
+    
+                    if (!clipsHorizontal) {
+                        minWidth = Math.max(minWidth, child.minWidth + leftRightPadding);
+                    }
+                    if (!clipsVertical) {
+                        minHeight += child.minHeight;
+                    }
+                }
+                float totalGaps = Math.max(children.size() - 1, 0) * layout.childGap();
+                height += totalGaps;
                 if (!clipsVertical) {
-                    minHeight = Math.max(minHeight, child.minHeight + topBottomPadding);
+                    minHeight += totalGaps;
                 }
-            }
-            float totalGaps = Math.max(children.size() - 1, 0) * layout.childGap();
-            width += totalGaps;
-            if (!clipsHorizontal) {
-                minWidth += totalGaps;
-            }
-        } else {
-            // Handle top to bottom layout
-            minHeight = topBottomPadding;
-            height = topBottomPadding;
-            for (Element_ child : children) {
-                width = Math.max(width, child.width + leftRightPadding);
-                height += child.height;
-
-                if (!clipsHorizontal) {
-                    minWidth = Math.max(minWidth, child.minWidth + leftRightPadding);
-                }
-                if (!clipsVertical) {
-                    minHeight += child.minHeight;
-                }
-            }
-            float totalGaps = Math.max(children.size() - 1, 0) * layout.childGap();
-            height += totalGaps;
-            if (!clipsVertical) {
-                minHeight += totalGaps;
             }
         }
 
